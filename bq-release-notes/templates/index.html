@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub & Tweet Composer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery Release Notes</h1>
+                    <span class="sub-logo">Updates & Tweet Publisher</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div id="fallback-badge" class="fallback-badge hidden">
+                    <i class="fa-solid fa-wifi-slash"></i> Offline Data
+                </div>
+                <button id="refresh-btn" class="btn btn-primary btn-refresh" title="Refresh Release Notes">
+                    <i id="refresh-spinner" class="fa-solid fa-rotate-right"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Left Side: Release Notes Feed -->
+            <section class="feed-section">
+                <div class="section-header">
+                    <h2>Latest Updates</h2>
+                    <span id="update-count" class="badge-count">Loading...</span>
+                </div>
+
+                <!-- Fallback Warning Banner -->
+                <div id="fallback-banner" class="alert alert-warning hidden">
+                    <div class="alert-icon">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div class="alert-content">
+                        <strong>Offline Mode:</strong> We couldn't connect to the Google Cloud Release Notes server. Showing local cached release notes instead.
+                        <button id="retry-fetch-btn" class="alert-retry-btn">Try Again</button>
+                    </div>
+                </div>
+
+                <!-- Feed Container -->
+                <div id="feed-container" class="feed-container">
+                    <!-- Skeleton Loader (displayed while fetching) -->
+                    <div class="skeleton-entry">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                    <div class="skeleton-entry">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Tweet Composer (Sticky) -->
+            <aside class="composer-section">
+                <div class="composer-sticky-wrapper">
+                    <div class="section-header">
+                        <h2>Tweet Composer</h2>
+                    </div>
+
+                    <!-- Composer Card -->
+                    <div id="tweet-composer-card" class="composer-card empty-state">
+                        
+                        <!-- Empty State Content -->
+                        <div id="composer-empty-state" class="composer-empty-state">
+                            <div class="empty-icon">
+                                <i class="fa-brands fa-x-twitter"></i>
+                            </div>
+                            <h3>Draft a Tweet</h3>
+                            <p>Select any update card from the list on the left to automatically format and edit a tweet about it.</p>
+                        </div>
+
+                        <!-- Active State Content -->
+                        <div id="composer-active-state" class="composer-active-state hidden">
+                            <!-- Selected Update Source Info -->
+                            <div class="selected-source-info">
+                                <span class="source-label">Selected Update:</span>
+                                <div class="source-meta">
+                                    <span id="selected-type-badge" class="badge">Feature</span>
+                                    <span id="selected-date" class="source-date">June 15, 2026</span>
+                                </div>
+                            </div>
+
+                            <!-- Tweet Live Preview -->
+                            <div class="tweet-preview-container">
+                                <span class="preview-label">Live Preview on X</span>
+                                <div class="tweet-preview-card">
+                                    <div class="tweet-preview-header">
+                                        <div class="user-avatar">
+                                            <i class="fa-solid fa-user-astronaut"></i>
+                                        </div>
+                                        <div class="user-details">
+                                            <div class="user-name">Cloud Explorer <i class="fa-solid fa-badge-check verified-icon"></i></div>
+                                            <div class="user-handle">@CloudExplorer</div>
+                                        </div>
+                                        <div class="x-logo-preview">
+                                            <i class="fa-brands fa-x-twitter"></i>
+                                        </div>
+                                    </div>
+                                    <div class="tweet-preview-body">
+                                        <p id="tweet-preview-text">Drafting tweet...</p>
+                                    </div>
+                                    <div class="tweet-preview-footer">
+                                        <span><i class="fa-regular fa-comment"></i> 0</span>
+                                        <span><i class="fa-regular fa-retweet"></i> 0</span>
+                                        <span><i class="fa-regular fa-heart"></i> 0</span>
+                                        <span><i class="fa-regular fa-bookmark"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Edit Area -->
+                            <div class="composer-form">
+                                <label for="tweet-text" class="form-label">Customize Tweet</label>
+                                <div class="textarea-wrapper">
+                                    <textarea id="tweet-text" rows="5" maxlength="400" placeholder="What's happening?"></textarea>
+                                </div>
+                                
+                                <div class="composer-controls">
+                                    <!-- Options -->
+                                    <div class="options-group">
+                                        <label class="checkbox-container">
+                                            <input type="checkbox" id="include-hashtags" checked>
+                                            <span class="checkmark"></span>
+                                            Append hashtags (#BigQuery #GCP)
+                                        </label>
+                                        <label class="checkbox-container">
+                                            <input type="checkbox" id="include-link" checked>
+                                            <span class="checkmark"></span>
+                                            Include release note link
+                                        </label>
+                                    </div>
+
+                                    <!-- Status / Char Counter -->
+                                    <div class="status-group">
+                                        <span id="char-counter" class="char-counter">0 / 280</span>
+                                    </div>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="button-group">
+                                    <button id="copy-btn" class="btn btn-secondary btn-icon-only" title="Copy Text to Clipboard">
+                                        <i class="fa-regular fa-copy"></i> Copy
+                                    </button>
+                                    <button id="tweet-btn" class="btn btn-x-twitter">
+                                        <i class="fa-brands fa-x-twitter"></i> Post on X
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Dashboard &copy; 2026. Data sourced from Google Cloud Feeds.</p>
+        </footer>
+    </div>
+
+    <!-- Custom Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
